@@ -1,0 +1,51 @@
+# Auto-generated Qualcomm decryption & boot-control services for benz
+
+on property:crypto.ready=1
+    start fox_qseecomd
+    start fox_ssgtzd
+    start fox_qseecom_1_0-service
+    start fox_keymint-service-qti
+    start fox_gatekeeper_1_0-service-qti
+
+on property:twrp.decrypt.done=true
+    stop fox_qseecomd
+    stop fox_ssgtzd
+    stop fox_qseecom_1_0-service
+    stop fox_keymint-service-qti
+    stop fox_gatekeeper_1_0-service-qti
+
+service fox_qseecomd /vendor/bin/qseecomd
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib64/hw:/odm/lib64:/odm/lib64/hw:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service fox_ssgtzd /vendor/bin/ssgtzd
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib64/hw:/odm/lib64:/odm/lib64/hw:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service fox_qseecom_1_0-service /vendor/bin/hw/vendor.qti.hardware.qseecom@1.0-service
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib64/hw:/odm/lib64:/odm/lib64/hw:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service fox_keymint-service-qti /vendor/bin/hw/android.hardware.security.keymint-service-qti
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib64/hw:/odm/lib64:/odm/lib64/hw:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service fox_gatekeeper_1_0-service-qti /vendor/bin/hw/android.hardware.gatekeeper@1.0-service-qti
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib64/hw:/odm/lib64:/odm/lib64/hw:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
