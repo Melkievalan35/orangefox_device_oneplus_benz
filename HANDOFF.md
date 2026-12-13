@@ -7,7 +7,8 @@ Use this document when resuming in a new chat or on a new build server.
 - **SoC / Board Platform:** `crow` (Qualcomm GKI `5.15.180`, A/B + Virtual A/B dynamic partitions)
 - **Partition Constraints:** `recovery_a` / `recovery_b` = `104,857,600` bytes (`100 MiB`), Android boot header `v4`, `KERNEL_SZ=0` (ramdisk-only), `RAMDISK_FMT=lz4_legacy`, `PAGESIZE=4096`.
 - **OFOX Source & Lunch Target:** `fox_16.0` (`BP2A.250605.031.A2`, `bootable/recovery` at `39d5a53`), `lunch twrp_benz-bp2a-eng && mka recoveryimage`.
-- **Repo & Branch:** `https://github.com/Melkievalan35/orangefox_device_oneplus_benz` — branch `ofox-16.0-benz-r12-fix` (fixes across commits `62468f0`, `36c8710`, and v4 service/VINTF/crypto fix).
+- **Repo & Branch:** `https://github.com/Melkievalan35/ofox_benzz` (`main` / `ofox-16.0-benz-r12-fix`; originally branched from `Melkievalan35/orangefox_device_oneplus_benz`).
+- **Pinned Source Manifest:** See `fox_16.0_manifest.xml` (`repo manifest -r`).
 
 ## 2. Prior Findings & Hardware Logs Summary
 1. **Image format / ABL "Orange State" hang:** Fixed by ramdisk-only `header_version 4` (`BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true`), `<= 100 MiB`, and `BOARD_RAMDISK_USE_LZ4 := true` (`lz4_legacy`).
@@ -47,6 +48,8 @@ Use this document when resuming in a new chat or on a new build server.
 ## 4. Verified Build Artifacts (`v4`)
 - `OrangeFox-R12.0_1-Unofficial-benz.img`: `104,857,600` bytes (`SHA256: ecda98a57ea71b3f78e24f106ed0732b3e0a05755ee69bb62cfa555d3624de89`, `MD5: 1b894929d7ff52046209cbd42ecee57a`)
 - `OrangeFox-R12.0_1-Unofficial-benz.zip`: `83,201,364` bytes (`SHA256: ce492e9f3482552d78bb3419c3d4da9ecb219e7d4604187c20f76a06755451b0`, `MD5: 83a13c4b55049c1eca489b1a43f24515`)
+- `OrangeFox-R12.0_1-Unofficial-benz-nocrypto.img`: `104,857,600` bytes (`SHA256: 09e16cf06dda38de11a471e16ef15e69599d200a621568665237e804c06c4b9e`, `MD5: 1cb4947405b3aa92ce2e2cfcde5cd605`) — **verified booting to OrangeFox UI on hardware** (proving v4 header, lz4_legacy, USB/ADB ConfigFS, `378` `/vendor_dlkm` modules, display/DRM, touch, `cgroups.json`/`task_profiles.json`, `ld.config.txt`, and base `init` services all work on device).
+- `OrangeFox-R12.0_1-Unofficial-benz-nocrypto.zip`: `81,972,692` bytes (`SHA256: e517685a12a5ede0621c594da9bc3f514f3ecd3cfb16e9564f74315f55582858`, `MD5: 2b91de9e15a7abd7888cac480731cb5b`)
 - Verified unpacked ramdisk (`header_version=4`, `kernel_size=0`, `ramdisk_sz=75,610,602` bytes LZ4 legacy, decoded `cpio` `213,214,720` bytes): `assemble_vintf` combined framework & device VINTF validation passed (`HalManifest::getHidlTransport` confirmed backward-compatible `@1.2::IServiceManager/default` match), ConfigFS `init.recovery.usb.rc`, `init.recovery.qcom.rc` (`override` `keymint-qti` with `rkp-V3` `LD_PRELOAD`, `boot-hal-1-2` in `on fs` after `/dev/block/bootdevice`), `init.recovery.qcom_decrypt.rc`, `/system/etc/{cgroups.json,task_profiles.json,ld.config.txt}`, `/system/etc/vintf/manifest.xml`, `/vendor/etc/vintf/manifest.xml`, `/system/lib64/hw/android.hardware.boot@1.0-impl-1.2.so`, `/vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl-qti.so`, `/system/lib64/android.hardware.security.rkp-V3-ndk.so`, `/system/bin/sh`, `recovery.fstab`, `twrp.flags`, `378` `.ko` files + `378` entries in `modules.load`/`modules.load.recovery`, `0` missing `DT_NEEDED` libraries, and `0` missing undefined symbols across core crypto/HAL binaries and libraries.
 
 ## 5. Open / Unverified Items & Next Steps
