@@ -10,6 +10,7 @@ on early-init
     chmod 0755 /sbin/gnutar
     chmod 0755 /sbin/zstd
     chmod 0755 /sbin/decrypt
+    chmod 0755 /system/bin/qseecomd-wrapper.sh
 
 on init
     setprop prepdecrypt.loglevel 2
@@ -48,4 +49,14 @@ service vendor.qseecom-1-0 /vendor/bin/hw/vendor.qti.hardware.qseecom@1.0-servic
     group root
     setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib:/sbin
     disabled
+    seclabel u:r:recovery:s0
+
+service qseecomd /system/bin/qseecomd-wrapper.sh
+    override
+    user root
+    group root
+    setenv PATH /vendor/bin:/system/bin
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib:/sbin
+    disabled
+    oneshot
     seclabel u:r:recovery:s0
