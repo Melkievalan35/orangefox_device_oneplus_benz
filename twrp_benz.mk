@@ -11,7 +11,8 @@ PRODUCT_PACKAGES += \
     recovery \
     init_second_stage.recovery \
     adbd.recovery \
-    linker.recovery
+    linker.recovery \
+    shell_and_utilities_recovery
 
 DEVICE_PATH := device/oneplus/benz
 $(call inherit-product, $(DEVICE_PATH)/device.mk)

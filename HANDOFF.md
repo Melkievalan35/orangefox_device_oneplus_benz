@@ -29,14 +29,18 @@ Use this document when resuming in a new chat or on a new build server.
   - `system.prop`: added `ro.board.api_level=31`, `ro.board.first_api_level=31`, `ro.charger.enable_suspend=1`, `external_storage.*`, `ro.crypto.allow_encrypt_override=true`, `ro.crypto.dm_default_key.options_format.version=2`, `ro.crypto.volume.filenames_mode=aes-256-cts`, `ro.crypto.volume.metadata.method=dm-default-key`, `vendor.gatekeeper.disable_spu=true`, `vendor.usb.use_ffs_mtp=1`.
   - `vendorsetup.sh`: added `OP5D3FL1` to `TARGET_DEVICE_ALT`.
   - `recovery/root/init.recovery.qcom.rc`: mounts `/firmware` (`modem${ro.boot.slot_suffix}`), enables `force_sysfs_fallback`, writes `1` to `/sys/kernel/boot_adsp/boot`.
+- **Shell, Symlinks & `/sbin` Permissions (`v2` splash hang + `adb shell` fix):**
+  - `twrp_benz.mk`: added `shell_and_utilities_recovery` (`sh.recovery` at `/system/bin/sh`, `toybox_recovery`, `toolbox.recovery`, `ziptool.recovery`) so `adb shell`, `system()`/`popen()`, and `/system/bin/{chmod,getprop,setprop,grep,sed,mount,...}` symlinks exist.
+  - `BoardConfig.mk`: set `TW_USE_TOOLBOX := true`.
+  - `recovery/root/init.recovery.qcom.rc`: added `on early-init` `chmod 0755` for `/sbin/bash`, `/sbin/foxstart.sh`, `/sbin/magiskboot`, `/sbin/gnused`, `/sbin/gnutar`, `/sbin/zstd`, `/sbin/decrypt` (working around `mkbootfs` `fs_config` giving `sbin/*` `0644` so `prepdecrypt.sh` `#!/sbin/sh` and `TWFunc::Exec_Cmd` work immediately).
 - **Fstab & `twrp.flags`:**
   - Updated `/data` in `recovery/root/system/etc/recovery.fstab` with `gc_merge` and `sysfs_path=/sys/devices/platform/soc/1d84000.ufshc` (kept `/metadata` as `f2fs` per `sda10` dmesg).
   - Added `recovery/root/system/etc/twrp.flags`.
 
 ## 4. Verified Build Artifacts (`62468f0`)
-- `OrangeFox-R12.0_1-Unofficial-benz.img`: `104,857,600` bytes (`SHA256: e9c1b92f0044bc3e2b5ee60e6c9a095bd2039488018a55602fc1e13ab54f98da`, `MD5: 5e64f0842c613b3b8a665259f6997266`)
-- `OrangeFox-R12.0_1-Unofficial-benz.zip`: `82,948,221` bytes (`SHA256: d2ae70fa7278e0b9213c44cd43f83142a1ef0bb3138bf7f2b337daef038ef0a2`)
-- Verified unpacked ramdisk (`ramdisk_sz=75,319,700` bytes LZ4 legacy, `cpio=212,618,240` bytes): ConfigFS `init.recovery.usb.rc`, `init.recovery.qcom.rc`, `init.recovery.qcom_decrypt.rc`, `prop.default`, `recovery.fstab`, `twrp.flags`, `378` `.ko` files in `/vendor_dlkm/lib/modules`, `/sbin` OFox scripts/binaries, and `0` missing ELF deps across `330` binaries/libs.
+- `OrangeFox-R12.0_1-Unofficial-benz.img`: `104,857,600` bytes (`SHA256: 40162bbeddd11b7b2fffa96771578ec821c0693751f86413117c2c027b3aa1fb`, `MD5: 8262c827242a9237daff50bc0a738f34`)
+- `OrangeFox-R12.0_1-Unofficial-benz.zip`: `83,115,334` bytes (`SHA256: 9c5b5b2a6b49143cdba1927a0b41dda6f5efe5c2e70cd9304b595a8e713b161b`, `MD5: ef411bd2f419ca9a14ced69dce8d402b`)
+- Verified unpacked ramdisk (`ramdisk_sz=75,507,827` bytes LZ4 legacy): ConfigFS `init.recovery.usb.rc`, `init.recovery.qcom.rc` (`on early-init` `chmod 0755 /sbin/*`), `init.recovery.qcom_decrypt.rc`, `/system/bin/sh` (`sh.recovery`), `toybox_recovery` + `toolbox.recovery` symlinks (`chmod`, `getprop`, `setprop`, `grep`, `sed`, `mount`, etc.), `prop.default`, `recovery.fstab`, `twrp.flags`, `378` `.ko` files in `/vendor_dlkm/lib/modules`, `/sbin` OFox scripts/binaries, and `0` missing ELF deps across `331` binaries/libs.
 
 ## 5. Open / Unverified Items & Next Steps
 1. **Test new build on hardware:**
