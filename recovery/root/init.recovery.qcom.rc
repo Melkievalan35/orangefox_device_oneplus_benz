@@ -1,0 +1,32 @@
+import /init.recovery.qcom_decrypt.rc
+
+on init
+    setprop prepdecrypt.loglevel 2
+    setprop prepdecrypt.setpatch false
+    start boot-hal-1-2
+
+on fs
+    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw:/sbin
+    wait /dev/block/platform/soc/${ro.boot.bootdevice}
+    symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
+    write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
+
+on boot
+    setprop sys.usb.config adb
+
+on property:twrp.modules.loaded=true
+    mkdir /firmware
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
+    wait /sys/kernel/boot_adsp/boot 2
+    write /sys/kernel/boot_adsp/boot 1
+    umount /firmware
+
+on property:vendor.sys.listeners.registered=true
+    start vendor.qseecom-1-0
+
+service vendor.qseecom-1-0 /vendor/bin/hw/vendor.qti.hardware.qseecom@1.0-service
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib:/sbin
+    disabled
+    seclabel u:r:recovery:s0
