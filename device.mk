@@ -8,8 +8,10 @@ AB_OTA_UPDATER := true
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 
 PRODUCT_PACKAGES += \
-    android.hardware.boot@1.2-impl-qti \
+    android.hardware.boot@1.2-impl.recovery \
     android.hardware.boot@1.2-service \
+    cgroups.recovery.json \
+    ld.config.recovery.txt \
     fastbootd \
     qcom_decrypt \
     sg_write_buffer \

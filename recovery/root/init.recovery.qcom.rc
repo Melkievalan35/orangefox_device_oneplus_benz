@@ -1,6 +1,8 @@
 import /init.recovery.qcom_decrypt.rc
 
 on early-init
+    mkdir /tmp/misc 0775 root root
+    mkdir /tmp/misc/keystore 0770 root root
     chmod 0755 /sbin/bash
     chmod 0755 /sbin/foxstart.sh
     chmod 0755 /sbin/magiskboot
@@ -26,12 +28,20 @@ on boot
 on property:twrp.modules.loaded=true
     mkdir /firmware
     mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
-    wait /sys/kernel/boot_adsp/boot 2
     write /sys/kernel/boot_adsp/boot 1
     umount /firmware
 
 on property:vendor.sys.listeners.registered=true
     start vendor.qseecom-1-0
+
+service keymint-qti /system/bin/android.hardware.security.keymint-service-qti
+    override
+    user root
+    group root drmrpc
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib:/sbin
+    setenv LD_PRELOAD /system/lib64/android.hardware.security.rkp-V3-ndk.so
+    disabled
+    seclabel u:r:recovery:s0
 
 service vendor.qseecom-1-0 /vendor/bin/hw/vendor.qti.hardware.qseecom@1.0-service
     user root

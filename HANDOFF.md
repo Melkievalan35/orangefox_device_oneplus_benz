@@ -7,7 +7,7 @@ Use this document when resuming in a new chat or on a new build server.
 - **SoC / Board Platform:** `crow` (Qualcomm GKI `5.15.180`, A/B + Virtual A/B dynamic partitions)
 - **Partition Constraints:** `recovery_a` / `recovery_b` = `104,857,600` bytes (`100 MiB`), Android boot header `v4`, `KERNEL_SZ=0` (ramdisk-only), `RAMDISK_FMT=lz4_legacy`, `PAGESIZE=4096`.
 - **OFOX Source & Lunch Target:** `fox_16.0` (`BP2A.250605.031.A2`, `bootable/recovery` at `39d5a53`), `lunch twrp_benz-bp2a-eng && mka recoveryimage`.
-- **Repo & Branch:** `https://github.com/Melkievalan35/orangefox_device_oneplus_benz` — branch `ofox-16.0-benz-r12-fix` (main fixes in commit `62468f0`).
+- **Repo & Branch:** `https://github.com/Melkievalan35/orangefox_device_oneplus_benz` — branch `ofox-16.0-benz-r12-fix` (fixes across commits `62468f0`, `36c8710`, and v4 service/VINTF/crypto fix).
 
 ## 2. Prior Findings & Hardware Logs Summary
 1. **Image format / ABL "Orange State" hang:** Fixed by ramdisk-only `header_version 4` (`BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true`), `<= 100 MiB`, and `BOARD_RAMDISK_USE_LZ4 := true` (`lz4_legacy`).
@@ -36,11 +36,18 @@ Use this document when resuming in a new chat or on a new build server.
 - **Fstab & `twrp.flags`:**
   - Updated `/data` in `recovery/root/system/etc/recovery.fstab` with `gc_merge` and `sysfs_path=/sys/devices/platform/soc/1d84000.ufshc` (kept `/metadata` as `f2fs` per `sda10` dmesg).
   - Added `recovery/root/system/etc/twrp.flags`.
+- **Services, VINTF, Cgroups, `logd`, and KeyMint AIDL (`v4` fix after `ofox_v3` logs):**
+  - `ofox_v3` confirmed `adb shell`, `dmesg`, `getprop`, `resetprop`, and `prepdecrypt.sh` (`crypto.ready=1`) work on-device, but recovery still hung on splash because `service_manager` blocked on `keystore2` (`SIGABRT` crash-loop waiting for KeyMint TEE), `logd` crash-looped (`SIGABRT` missing cgroups/task profiles -> `logcat` failed), `hwservicemanager` set `hwservicemanager.disabled=true` (no `/system/etc/vintf/manifest.xml` declaring `android.hidl.manager`, blocking `qseecomd` and `keymint-qti`), `keymint-service-qti` failed dynamic linking (`_ZN4aidl7android8hardware8security7keymint29IRemotelyProvisionedComponent10descriptorE`), and `boot-hal-1-2` exited `1`.
+  - Added `recovery/root/system/etc/task_profiles.json` plus `cgroups.recovery.json` and `ld.config.recovery.txt` in `device.mk` (`PRODUCT_PACKAGES`) so `/system/etc/cgroups.json`, `/system/etc/task_profiles.json`, and `/system/etc/ld.config.txt` exist in recovery (`SetupCgroups`, `logd`, and `/linkerconfig/ld.config.txt`).
+  - Added framework & device VINTF manifests (`recovery/root/system/etc/vintf/manifest.xml`, `recovery/root/vendor/etc/vintf/manifest.xml`) declaring `android.hidl.manager@1.2`, `android.hardware.boot@1.2`, `android.hardware.gatekeeper@1.0`, and `vendor.qti.hardware.qseecom@1.0` so `hwservicemanager.ready=true` triggers `qseecomd` (`/dev/smcinvoke` + `/dev/dma_heap/qcom,qseecom`) and `servicemanager` has non-null VINTF manifests.
+  - Overrode `service keymint-qti` in `recovery/root/init.recovery.qcom.rc` (`override`) with `setenv LD_PRELOAD /system/lib64/android.hardware.security.rkp-V3-ndk.so` (and explicitly added `android.hardware.security.rkp-V3-ndk` in `BoardConfig.mk`).
+  - Removed `export OF_DEFAULT_KEYMASTER_VERSION=4.1` from `vendorsetup.sh` and set `OF_DEFAULT_KEYMASTER_VERSION := keymint` + `TW_FORCE_KEYMASTER_VER := true` in `BoardConfig.mk` so legacy `keymaster-4-0-qti` is not triggered alongside KeyMint.
+  - Replaced `android.hardware.boot@1.2-impl-qti` with `android.hardware.boot@1.2-impl.recovery` in `device.mk`, added stripped `recovery/root/vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl-qti.so` (0 missing deps/symbols), created `/tmp/misc/keystore` in `on early-init`, and removed the 2s `wait /sys/kernel/boot_adsp/boot 2` timeout from `init.recovery.qcom.rc`.
 
-## 4. Verified Build Artifacts (`62468f0`)
-- `OrangeFox-R12.0_1-Unofficial-benz.img`: `104,857,600` bytes (`SHA256: 40162bbeddd11b7b2fffa96771578ec821c0693751f86413117c2c027b3aa1fb`, `MD5: 8262c827242a9237daff50bc0a738f34`)
-- `OrangeFox-R12.0_1-Unofficial-benz.zip`: `83,115,334` bytes (`SHA256: 9c5b5b2a6b49143cdba1927a0b41dda6f5efe5c2e70cd9304b595a8e713b161b`, `MD5: ef411bd2f419ca9a14ced69dce8d402b`)
-- Verified unpacked ramdisk (`ramdisk_sz=75,507,827` bytes LZ4 legacy): ConfigFS `init.recovery.usb.rc`, `init.recovery.qcom.rc` (`on early-init` `chmod 0755 /sbin/*`), `init.recovery.qcom_decrypt.rc`, `/system/bin/sh` (`sh.recovery`), `toybox_recovery` + `toolbox.recovery` symlinks (`chmod`, `getprop`, `setprop`, `grep`, `sed`, `mount`, etc.), `prop.default`, `recovery.fstab`, `twrp.flags`, `378` `.ko` files in `/vendor_dlkm/lib/modules`, `/sbin` OFox scripts/binaries, and `0` missing ELF deps across `331` binaries/libs.
+## 4. Verified Build Artifacts (`v4`)
+- `OrangeFox-R12.0_1-Unofficial-benz.img`: `104,857,600` bytes (`SHA256: f83cca2c8003a3b7c2366adf47ffd826a19a3eec3cf678711fd02e14dc49071a`, `MD5: 926ae19f562674a2865619701ae9762a`)
+- `OrangeFox-R12.0_1-Unofficial-benz.zip`: `83,201,397` bytes (`SHA256: 2faded0dac5a85628707f195283f321e6ab0e3ec5a3eeeec01befd12b4f92498`, `MD5: fdc81f37726bf902a90f48f561d21328`)
+- Verified unpacked ramdisk (`header_version=4`, `kernel_size=0`, `ramdisk_sz=75,610,599` bytes LZ4 legacy, decoded `cpio` `213,214,720` bytes): ConfigFS `init.recovery.usb.rc`, `init.recovery.qcom.rc` (`override` `keymint-qti` with `rkp-V3` `LD_PRELOAD`, `/tmp/misc/keystore`), `init.recovery.qcom_decrypt.rc`, `/system/etc/{cgroups.json,task_profiles.json,ld.config.txt}`, `/system/etc/vintf/manifest.xml`, `/vendor/etc/vintf/manifest.xml`, `/system/lib64/hw/android.hardware.boot@1.0-impl-1.2.so`, `/vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl-qti.so`, `/system/lib64/android.hardware.security.rkp-V3-ndk.so` (defines `_ZN4aidl7android8hardware8security7keymint29IRemotelyProvisionedComponent10descriptorE`), `/system/bin/sh`, `recovery.fstab`, `twrp.flags`, `378` `.ko` files in `/vendor_dlkm/lib/modules`, and `0` missing `DT_NEEDED` libraries across all recovery binaries/libs.
 
 ## 5. Open / Unverified Items & Next Steps
 1. **Test new build on hardware:**

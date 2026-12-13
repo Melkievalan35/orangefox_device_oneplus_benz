@@ -43,6 +43,8 @@ TW_INCLUDE_CRYPTO := true
 TW_INCLUDE_CRYPTO_FBE := true
 TW_INCLUDE_FBE_METADATA_DECRYPT := true
 TW_USE_FSCRYPT_POLICY := 2
+OF_DEFAULT_KEYMASTER_VERSION := keymint
+TW_FORCE_KEYMASTER_VER := true
 PLATFORM_VERSION := 99.87.36
 PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
 PLATFORM_SECURITY_PATCH := 2099-12-31
@@ -88,6 +90,7 @@ BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
 
 TARGET_RECOVERY_DEVICE_MODULES += \
     android.hardware.security.keymint-V2-ndk \
+    android.hardware.security.rkp-V3-ndk \
     libdmabufheap \
     libfmq \
     libion \
@@ -95,6 +98,7 @@ TARGET_RECOVERY_DEVICE_MODULES += \
 
 RECOVERY_LIBRARY_SOURCE_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.security.keymint-V2-ndk.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.security.rkp-V3-ndk.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/libdmabufheap.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/libfmq.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/libion.so \
