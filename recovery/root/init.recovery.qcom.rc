@@ -20,6 +20,14 @@ on fs
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw:/sbin
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
+    mkdir /mnt/vendor 0755 root root
+    symlink /persist /mnt/vendor/persist
+    chmod 0660 /dev/smcinvoke
+    chown system drmrpc /dev/smcinvoke
+    chmod 0660 /dev/dma_heap/qcom,qseecom
+    chown system drmrpc /dev/dma_heap/qcom,qseecom
+    chmod 0660 /dev/dma_heap/qcom,qseecom-ta
+    chown system drmrpc /dev/dma_heap/qcom,qseecom-ta
     write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
     start boot-hal-1-2
 
@@ -32,15 +40,12 @@ on property:twrp.modules.loaded=true
     write /sys/kernel/boot_adsp/boot 1
     umount /firmware
 
-on property:vendor.sys.listeners.registered=true
-    start vendor.qseecom-1-0
-
 service keymint-qti /system/bin/android.hardware.security.keymint-service-qti
     override
     user root
     group root drmrpc
     setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib:/sbin
-    setenv LD_PRELOAD /system/lib64/android.hardware.security.rkp-V3-ndk.so
+    setenv LD_PRELOAD /system/lib64/android.hardware.security.rkp-V3-ndk.so:/system/lib64/libqti_keymint_shim.so
     disabled
     seclabel u:r:recovery:s0
 

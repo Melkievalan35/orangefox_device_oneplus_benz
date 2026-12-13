@@ -94,7 +94,8 @@ TARGET_RECOVERY_DEVICE_MODULES += \
     libdmabufheap \
     libfmq \
     libion \
-    libnetutils
+    libnetutils \
+    libqti_keymint_shim
 
 RECOVERY_LIBRARY_SOURCE_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.security.keymint-V2-ndk.so \
@@ -102,4 +103,7 @@ RECOVERY_LIBRARY_SOURCE_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/libdmabufheap.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/libfmq.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/libion.so \
-    $(TARGET_OUT_SHARED_LIBRARIES)/libnetutils.so
+    $(TARGET_OUT_SHARED_LIBRARIES)/libnetutils.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libqti_keymint_shim.so
+
+BOARD_RECOVERY_IMAGE_PREPARE += ln -sf libGPreqcancel.so $(TARGET_RECOVERY_ROOT_OUT)/vendor/lib64/libGPreqcancel.so.1;

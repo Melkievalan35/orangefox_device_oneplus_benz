@@ -30,6 +30,10 @@ if [ ! -e /vendor/lib64/libgpt.so ]; then
         MNT="/tmp/vendor_qsee"
         mkdir -p "$MNT"
         if mount -t erofs -o ro "$VDEV" "$MNT" 2>/dev/null || mount -o ro "$VDEV" "$MNT" 2>/dev/null; then
+            if [ -f "$MNT/etc/sec_config" ] && [ ! -e /vendor/etc/sec_config ]; then
+                cp "$MNT/etc/sec_config" /vendor/etc/sec_config && chmod 0644 /vendor/etc/sec_config
+                log_msg "Staged sec_config from $VDEV"
+            fi
             if [ -f "$MNT/lib64/libgpt.so" ]; then
                 cp "$MNT/lib64/libgpt.so" /vendor/lib64/libgpt.so && chmod 0644 /vendor/lib64/libgpt.so
                 log_msg "Staged libgpt.so from $VDEV"
@@ -66,5 +70,11 @@ if [ ! -e /vendor/lib64/libgpt.so ]; then
         log_msg "No vendor block device found for libgpt.so staging"
     fi
 fi
+
+if [ ! -e /vendor/lib64/libGPreqcancel.so.1 ] && [ -e /vendor/lib64/libGPreqcancel.so ]; then
+    ln -sf libGPreqcancel.so /vendor/lib64/libGPreqcancel.so.1 2>/dev/null || true
+fi
+
+chmod 0666 /dev/smcinvoke /dev/qseecom /dev/dma_heap/qcom,qseecom /dev/dma_heap/qcom,qseecom-ta 2>/dev/null || true
 
 exec /system/bin/qseecomd

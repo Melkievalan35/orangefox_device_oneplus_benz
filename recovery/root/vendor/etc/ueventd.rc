@@ -1,0 +1,4 @@
+/dev/smcinvoke                 0660   system     drmrpc
+/dev/qseecom                   0660   system     drmrpc
+/dev/dma_heap/qcom,qseecom     0660   system     drmrpc
+/dev/dma_heap/qcom,qseecom-ta  0660   system     drmrpc

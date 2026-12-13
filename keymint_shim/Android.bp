@@ -1,0 +1,11 @@
+cc_library_shared {
+    name: "libqti_keymint_shim",
+    srcs: ["qti_keymint_shim.cpp"],
+    header_libs: ["libhardware_headers"],
+    shared_libs: ["liblog"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    recovery_available: true,
+}
