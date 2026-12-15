@@ -14,7 +14,9 @@ on early-init
 
 on init
     setprop prepdecrypt.loglevel 2
-    setprop prepdecrypt.setpatch false
+    # Read ro.build.version.release / security_patch from the installed ROM (read-only mount)
+    # so keymint-qti hands the TEE the same OS version the keys were made with.
+    setprop prepdecrypt.setpatch true
 
 on fs
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw:/sbin
