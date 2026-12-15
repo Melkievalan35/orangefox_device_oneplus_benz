@@ -22,3 +22,42 @@ export OF_STATUS_INDENT_RIGHT=48
 export OF_HIDE_NOTCH=1
 export OF_CLOCK_POS=1
 export OF_ALLOW_DISABLE_NAVBAR=0
+
+# ---------------------------------------------------------------------------
+# Build-tree fixes this device needs outside its own repo. Applied automatically
+# when build/envsetup.sh sources this file; safe to run any number of times.
+# ---------------------------------------------------------------------------
+_benz_fixups() {
+    local dir top patch ver f
+    dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    top="$(cd "$dir/../../.." && pwd)"
+
+    # 1) OrangeFox foxstart.sh: keep the ROM's release (17) instead of the frozen
+    #    vendor's (13); KeyMint needs it for /data decryption on OxygenOS 17.
+    patch="$dir/patches/vendor_recovery-foxstart-prefer-rom-release.patch"
+    if [ -f "$top/vendor/recovery/FoxExtras/sbin/foxstart.sh" ] && [ -f "$patch" ]; then
+        if git -C "$top/vendor/recovery" apply --reverse --check "$patch" >/dev/null 2>&1; then
+            :   # already applied
+        elif git -C "$top/vendor/recovery" apply "$patch" >/dev/null 2>&1; then
+            echo "benz: applied $(basename "$patch") to vendor/recovery"
+        else
+            echo "benz: WARNING: could not apply $(basename "$patch") to vendor/recovery; /data decryption will break" >&2
+        fi
+    fi
+
+    # 2) CTS version lists must contain PLATFORM_VERSION from BoardConfig.mk,
+    #    or the build stops with 'Could not find version ... in CTS platform release file'.
+    ver="$(sed -n 's/^PLATFORM_VERSION[[:space:]]*:=[[:space:]]*//p' "$dir/BoardConfig.mk" | head -n 1)"
+    if [ -n "$ver" ]; then
+        for f in "$top/cts/tests/tests/os/assets/platform_releases.txt" \
+                 "$top/cts/tests/tests/os/assets/platform_versions.txt"; do
+            [ -f "$f" ] || continue
+            grep -qx "$ver" "$f" && continue
+            [ -n "$(tail -c 1 "$f")" ] && echo >> "$f"
+            echo "$ver" >> "$f"
+            echo "benz: added $ver to ${f#$top/}"
+        done
+    fi
+}
+_benz_fixups
+unset -f _benz_fixups
