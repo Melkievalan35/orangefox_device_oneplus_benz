@@ -11,6 +11,7 @@ on early-init
     chmod 0755 /sbin/zstd
     chmod 0755 /sbin/decrypt
     chmod 0755 /system/bin/qseecomd-wrapper.sh
+    chmod 0755 /system/bin/hdrsync.sh
 
 on init
     setprop prepdecrypt.loglevel 2
@@ -22,6 +23,7 @@ on fs
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw:/sbin
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
+    start hdrsync
     mkdir /mnt/vendor 0755 root root
     symlink /persist /mnt/vendor/persist
     chmod 0660 /dev/smcinvoke
@@ -47,7 +49,9 @@ service keymint-qti /system/bin/android.hardware.security.keymint-service-qti
     user root
     group root drmrpc
     setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib:/sbin
-    setenv LD_PRELOAD /system/lib64/android.hardware.security.rkp-V3-ndk.so:/system/lib64/libqti_keymint_shim.so
+    # libqti_keymint_shim.so dropped from LD_PRELOAD (v11): once RPMB works, its upgrade_key
+    # filtering (5 -> 1 params) makes the TA return INVALID_ARGUMENT (-38). The library is still built.
+    setenv LD_PRELOAD /system/lib64/android.hardware.security.rkp-V3-ndk.so
     disabled
     seclabel u:r:recovery:s0
 
@@ -64,6 +68,15 @@ service qseecomd /system/bin/qseecomd-wrapper.sh
     group root
     setenv PATH /vendor/bin:/system/bin
     setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib:/sbin
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+# Match recovery's header os_version/patch to the ROM's init_boot/boot so the
+# TEE gets the same values the /data keys were made with (reboots once if not).
+service hdrsync /system/bin/hdrsync.sh
+    user root
+    group root
     disabled
     oneshot
     seclabel u:r:recovery:s0

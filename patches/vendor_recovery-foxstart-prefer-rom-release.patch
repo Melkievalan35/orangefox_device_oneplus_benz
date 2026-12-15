@@ -1,0 +1,18 @@
+diff --git a/FoxExtras/sbin/foxstart.sh b/FoxExtras/sbin/foxstart.sh
+index ec1580e..7644d33 100755
+--- a/FoxExtras/sbin/foxstart.sh
++++ b/FoxExtras/sbin/foxstart.sh
+@@ -283,9 +283,11 @@ local slot=$(getprop "ro.boot.slot_suffix")
+       }
+ 
+       # get "release" version
+-      [ -n "$V_PROP" ] && tmp3=$(file_getprop "$V_PROP" "ro.vendor.build.version.release")
+-      [ -z "$tmp3" ] && tmp3=$(file_getprop "$PROP" "ro.build.version.release")
++      # prefer the ROM's own release: on devices with a frozen stock vendor (e.g. Oplus, vendor=13
++      # under Android 17) the vendor value is wrong, and KeyMint reads ro.build.version.release
++      tmp3=$(file_getprop "$PROP" "ro.build.version.release")
+       [ -z "$tmp3" ] && tmp3=$(file_getprop "$PROP" "ro.system.build.version.release")
++      [ -z "$tmp3" -a -n "$V_PROP" ] && tmp3=$(file_getprop "$V_PROP" "ro.vendor.build.version.release")
+       [ -n "$tmp3" ] && {
+         echo "DEBUG: OrangeFox: RELEASE_VERSION=$tmp3" >> $LOG
+         echo "RELEASE_VERSION=$tmp3" >> $CFG

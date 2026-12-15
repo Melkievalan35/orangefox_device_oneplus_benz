@@ -2,3 +2,7 @@
 /dev/qseecom                   0660   system     drmrpc
 /dev/dma_heap/qcom,qseecom     0660   system     drmrpc
 /dev/dma_heap/qcom,qseecom-ta  0660   system     drmrpc
+
+# UFS RPMB BSG node: qseecomd's RPMB listener runs as system and must open it,
+# or the KeyMint TA cannot write RPMB during upgrade_key (seen as rpmb_ufs errno 13 -> upgrade_key -8).
+/dev/0:0:0:49476          0600   system     system
