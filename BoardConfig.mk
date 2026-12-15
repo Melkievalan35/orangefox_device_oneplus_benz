@@ -45,14 +45,14 @@ TW_INCLUDE_FBE_METADATA_DECRYPT := true
 TW_USE_FSCRYPT_POLICY := 2
 OF_DEFAULT_KEYMASTER_VERSION := keymint
 TW_FORCE_KEYMASTER_VER := true
-# Must match the installed ROM exactly (OxygenOS 17 / Android 17, SDK 37), or the QTI KeyMint TA
-# asks for a key upgrade (-62) that it then refuses (-8) and /data cannot be decrypted.
-# Rebuild with new values after every OTA that changes the security patch.
-PLATFORM_VERSION := 17
+# Build-time fallback only (usual OrangeFox/TWRP convention). At runtime the real ROM values are
+# applied before keymint-qti starts: prepdecrypt (system/vendor build.prop) and qseecomd-wrapper.sh
+# (my_manifest on OnePlus ROMs); hdrsync.sh rewrites the recovery header to match the ROM.
+PLATFORM_VERSION := 99.87.36
 PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
-PLATFORM_SECURITY_PATCH := 2026-11-01
-VENDOR_SECURITY_PATCH := 2025-12-01
-BOOT_SECURITY_PATCH := 2026-11-01
+PLATFORM_SECURITY_PATCH := 2099-12-31
+VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
+BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 
 TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop
 TARGET_RECOVERY_QCOM_RTC_FIX := true
