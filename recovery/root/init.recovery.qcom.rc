@@ -37,6 +37,10 @@ on fs
 
 on boot
     setprop sys.usb.config adb
+    # fastbootd blocks in getService(IHealth) because the recovery VINTF manifest declares
+    # health@2.1, but nothing starts the service (it is 'disabled' and has no interface lines).
+    # Without it fastbootd never sets up USB and 'fastboot devices' shows nothing.
+    start health-hal-2-1
 
 on property:twrp.modules.loaded=true
     mkdir /firmware
