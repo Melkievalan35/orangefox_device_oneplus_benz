@@ -18,3 +18,8 @@ odm             /odm            ext4    ro                                      
 /dev/block/bootdevice/by-name/recovery  /recovery       emmc    defaults                            slotselect
 /dev/block/bootdevice/by-name/dtbo      /dtbo           emmc    defaults                            slotselect
 /dev/block/bootdevice/by-name/vendor_boot /vendor_boot  emmc    defaults                            slotselect
+
+# Removable storage: sysfs paths (as in stock fstab.qcom) so OrangeFox hotplugs them by uevent,
+# whatever mmcblk index or sdX letter the kernel picks. Display flags are in twrp.flags.
+/devices/platform/soc/8804000.sdhci/mmc_host*                   /external_sd    vfat    defaults    voldmanaged=sdcard1:auto
+/devices/platform/soc/a600000.ssusb/a600000.dwc3/xhci-hcd.*     /usb_otg        vfat    defaults    voldmanaged=usb:auto
