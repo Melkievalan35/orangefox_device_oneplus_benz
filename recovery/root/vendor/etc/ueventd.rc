@@ -6,3 +6,7 @@
 # UFS RPMB BSG node: qseecomd's RPMB listener runs as system and must open it,
 # or the KeyMint TA cannot write RPMB during upgrade_key (seen as rpmb_ufs errno 13 -> upgrade_key -8).
 /dev/0:0:0:49476          0600   system     system
+
+# ADSP and other remoteproc firmware: the modem partition stays mounted at /firmware_mnt
+# (init.recovery.qcom.rc), as stock does at /vendor/firmware_mnt.
+firmware_directories /firmware_mnt/image/

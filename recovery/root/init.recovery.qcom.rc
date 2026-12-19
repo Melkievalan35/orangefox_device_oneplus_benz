@@ -43,10 +43,15 @@ on boot
     start health-hal-2-1
 
 on property:twrp.modules.loaded=true
-    mkdir /firmware
-    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
+    # The ADSP loads its firmware from the modem partition after this write returns, and
+    # later restarts read it again, so the partition must stay mounted. Without the ADSP
+    # there is no pmic_glink/UCSI Type-C port, so OTG host mode and VBUS never come up.
+    # /firmware is not used here: OrangeFox mounts and unmounts it around decryption
+    # (twrp.flags 'mounttodecrypt'), which would take the files away again.
+    mkdir /firmware_mnt 0755 root root
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware_mnt ro
+    write /sys/module/firmware_class/parameters/path /firmware_mnt/image
     write /sys/kernel/boot_adsp/boot 1
-    umount /firmware
 
 service keymint-qti /system/bin/android.hardware.security.keymint-service-qti
     override

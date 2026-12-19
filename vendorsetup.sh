@@ -45,7 +45,24 @@ _benz_fixups() {
         fi
     fi
 
-    # 2) CTS version lists must contain PLATFORM_VERSION from BoardConfig.mk,
+    # 2) Per-user temp folder for OrangeFox's packaging step (/tmp/fox-<uid> instead of
+    #    /tmp/benz, /tmp/Fox_000_tmp, ...). On shared build servers those fixed paths can
+    #    belong to another account; the build then reads its stale settings and no zip is made.
+    for patch in "$dir/patches/vendor_recovery-per-user-tmp.patch:vendor/recovery" \
+                 "$dir/patches/build_make-envsetup-per-user-tmp.patch:build/make"; do
+        f="${patch##*:}"; patch="${patch%:*}"
+        [ -f "$patch" ] && [ -d "$top/$f" ] || continue
+        if git -C "$top/$f" apply --reverse --check "$patch" >/dev/null 2>&1; then
+            :   # already applied
+        elif git -C "$top/$f" apply "$patch" >/dev/null 2>&1; then
+            echo "benz: applied $(basename "$patch") to $f"
+            [ "$f" = "build/make" ] && echo "benz: run 'source build/envsetup.sh' once more so the change takes effect" >&2
+        else
+            echo "benz: WARNING: could not apply $(basename "$patch") to $f; the OrangeFox zip may not be made" >&2
+        fi
+    done
+
+    # 3) CTS version lists must contain PLATFORM_VERSION from BoardConfig.mk,
     #    or the build stops with 'Could not find version ... in CTS platform release file'.
     ver="$(sed -n 's/^PLATFORM_VERSION[[:space:]]*:=[[:space:]]*//p' "$dir/BoardConfig.mk" | head -n 1)"
     if [ -n "$ver" ]; then
