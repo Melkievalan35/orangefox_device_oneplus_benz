@@ -6,8 +6,9 @@ Use this document when resuming in a new chat or on a new build server.
 - **Device:** OnePlus Nord CE 4 (`benz` / `OP5D3FL1` / `CPH2613`, `prjname=23871`)
 - **SoC / Board Platform:** `crow` (Qualcomm GKI `5.15.180`, A/B + Virtual A/B dynamic partitions)
 - **Partition Constraints:** `recovery_a` / `recovery_b` = `104,857,600` bytes (`100 MiB`), Android boot header `v4`, `KERNEL_SZ=0` (ramdisk-only), `RAMDISK_FMT=lz4_legacy`, `PAGESIZE=4096`.
-- **OFOX Source & Lunch Target:** `fox_16.0` (`BP2A.250605.031.A2`, `bootable/recovery` at `39d5a53`), `lunch twrp_benz-bp2a-eng && mka recoveryimage`.
+- **OFOX Source & Lunch Target:** `fox_16.0` (`BP2A.250605.031.A2`, `bootable/recovery` at `39d5a53`), `source build/envsetup.sh && lunch twrp_benz bp2a eng && mka recoveryimage` (the one-word `twrp_benz-bp2a-eng` form is rejected).
 - **Repo & Branch:** `https://github.com/Melkievalan35/orangefox_device_oneplus_benz`, branch `ofox-16.0-benz-r12-v6` (branched from `ofox-16.0-benz-r12-fix` `db7f019`; `https://github.com/Melkievalan35/ofox_benzz` remains frozen at `27cad4e` per user request).
+- **Device names (`65101a4`, `72f707e`, edited on GitHub):** `TARGET_DEVICE_ALT` / `FOX_TARGET_DEVICES` = `benz,CPH2613,OP5D3FL1,CPH2613IN`, `TARGET_OTA_ASSERT_DEVICE := benz,CPH2613,CPH2613IN,OP5D3FL1`. ROM zips that assert any of these install (OrangeFox switches `ro.product.device` temporarily; log line `Device name temporarily switched`). `OP5D3BL1` was dropped; re-add it if that variant's zips fail the assert.
 - **Pinned Source Manifest:** See `fox_16.0_manifest.xml` (`repo manifest -r`).
 
 ## 2. Prior Findings & Hardware Logs Summary
@@ -20,7 +21,7 @@ Use this document when resuming in a new chat or on a new build server.
    - `ofox_v5_getprop.txt` shows `orangefox.rom.sdk=37` (Android 17 / OxygenOS 17), `ro.build.version.security_patch=2026-11-01` (from `/system_root`), `ro.vendor.build.security_patch=2025-12-01` (from `/vendor`), and `ro.bootimage.build.version.release=13` / `ro.bootimage.build.version.sdk=33` (`oplus/ossi/ossi:13/...`).
    - `KernelModuleLoader::Load_Vendor_Modules()` overrode `ro.vendor.build.security_patch` and `ro.build.version.security_patch` before `keymint-qti` started (`ro.build.version.release` was still `99.87.36` at `keymint-qti` startup); `foxstart.sh` ran later (`RunStartupScript()`) and read `ro.vendor.build.version.release=13` ahead of `/system/build.prop`, overwriting `ro.build.version.release=13`.
 
-## 3. Fixes Applied (first batch `62468f0` on `ofox-16.0-benz-r12-fix`; v4–v6 in `8056231`, `1e49fd0`, `db7f019`, `1e85069` on `ofox-16.0-benz-r12-v6`)
+## 3. Fixes Applied (first batch `62468f0` on `ofox-16.0-benz-r12-fix`; v4–v6 in `8056231`, `1e49fd0`, `db7f019`, `1e85069`; v15 `5b34f9c`; v16 `932e269` on `ofox-16.0-benz-r12-v6`)
 - **USB / ADB ConfigFS:**
   - Added `recovery/root/init.recovery.usb.rc` (mounts `configfs`, creates `/config/usb_gadget/g1` + `/dev/usb-ffs/{adb,mtp,fastboot}`, sets `sys.usb.configfs=1`, switches `/sys/bus/platform/devices/${ro.boot.usb.dwc3_msm:-a600000.ssusb}/mode` to `peripheral` on `ro.boot.usbcontroller=*`).
   - Set `TW_EXCLUDE_DEFAULT_USB_INIT := true` in `BoardConfig.mk` so `bootable/recovery/etc/Android.mk` does not install the legacy `android_usb` rc.
@@ -96,7 +97,18 @@ Use this document when resuming in a new chat or on a new build server.
 
 - **fastbootd not detected by the PC (`v14`):** dmesg showed fastbootd stuck in `getService(android.hardware.health@2.0::IHealth/default)` (217 one-second retries; init: `Could not find ... for ctl.interface_start`). The recovery VINTF manifest declares health@2.1, so the lookup waits, but `health-hal-2-1` is `disabled` and has no `interface` lines, so nothing starts it. fastbootd never set up its USB function, so `fastboot devices` showed nothing (bootloader fastboot was fine). Fix: `start health-hal-2-1` in `on boot` of `recovery/root/init.recovery.qcom.rc`. Verified on hardware: `fastboot devices` lists the phone in fastbootd. On Windows the fastbootd ID `18D1:D00D` needs a driver once (Device Manager → Android Bootloader Interface, or WinUSB via Zadig); without it the gadget stays CONNECTED but never CONFIGURED.
 
-## 4. Verified Build Artifacts (`v13`, `v12`, `v11`, `v10`, `v9`, `v8`, `v7`, `v6` & Prior Milestones)
+- **USB OTG: ADSP never booted (`v15`, `5b34f9c`, OTG verified on hardware by one tester):** the ADSP (which runs USB-C / pmic_glink / charging) stayed `offline` because `init.recovery.qcom.rc` unmounted `/firmware` right after `write /sys/kernel/boot_adsp/boot 1`, before the kernel loaded `adsp.mdt`. Fix: the current slot's modem partition stays mounted read-only at `/firmware_mnt` (and `/firmware`), and `vendor/etc/ueventd.rc` adds `firmware_directories /firmware_mnt/image/`. Result: ADSP `running`, `/sys/class/typec/port0` present.
+- **Per-user build temp (`v15`):** OrangeFox packaging used shared `/tmp/benz/fox_env.sh` and other fixed `/tmp` paths owned by another account on the build server, so no zip was made. `patches/build_make-envsetup-per-user-tmp.patch` and `patches/vendor_recovery-per-user-tmp.patch` move them to `/tmp/fox-<uid>`; `vendorsetup.sh` applies them like the foxstart patch. `/tmp/oFox00.tmp` (another account's) still prints a harmless `Permission denied`.
+- **A/B slot switching (`v16`, `932e269`, verified on hardware):** the recovery used AOSP's generic boot HAL, which writes the active slot only to `misc`; Qualcomm ABL reads GPT slot attributes, so "switch slot" and post-ROM-flash slot changes did not stick. Fix: stock Qualcomm impl copied from vendor: `vendor/lib64/hw/android.hardware.boot@1.0-impl-1.2-qti.so`, `vendor/lib64/libboot_control_qti.so`, `vendor/lib64/librecovery_updater.so`. HIDL passthrough loads `/vendor/lib64/hw` first; the AOSP impl in `/system/lib64/hw` is the fallback.
+- **Init Boot entry (`v16`):** `twrp.flags` adds `/init_boot` (slotselect, backup, flashimg), so a Magisk-patched `init_boot.img` can be flashed from OrangeFox.
+- **Removable storage hotplug (`v16`):** OrangeFox only hotplugs fstab entries whose device is a `/devices/...` sysfs path. `recovery.fstab` and `twrp.flags` now use `/devices/platform/soc/8804000.sdhci/mmc_host*` (`/external_sd`, "MicroSD") and `/devices/platform/soc/a600000.ssusb/a600000.dwc3/xhci-hcd.*` (`/usb_otg`, "USB Storage"), as in stock `fstab.qcom`. FAT32, exFAT (`exfat-fuse`) and NTFS (`ntfs-3g`) are all supported.
+- **Oplus OTG switch (uncommitted, built as test image `6bce2738…`, NOT yet tested):** a later log showed a plugged-in drive detected by the charger (`typec_mode=1`) but ignored: no VBUS, no host role. The Oplus charger (OCv2) only allows OTG when `otg_switch` is on (the OxygenOS "OTG connection" toggle). New `recovery/root/system/bin/otgswitch.sh`, started by `init.recovery.qcom.rc` right after the ADSP boot: waits up to 90 s for the ADSP, writes `1` to `/sys/class/oplus_chg/wired/otg_switch` (falls back to `.../usb/otg_switch`), reads it back, logs `I:otgswitch: ...` to `recovery.log`. `setprop ofox.otgswitch.disable 1` skips it.
+
+## 4. Verified Build Artifacts (newest first)
+- **Current test build (`v16` + OTG switch, uncommitted, untested):** `OrangeFox-R12.0_1-Unofficial-benz.img` `SHA256: 6bce2738cee2d185c3a88291877eafe5104928887e4416d581612fa8ecf4e7cd` (`MD5: 5d894358c06a451e45796ce8930394c3`); zip `SHA256: f9944f0e7794632271e232d06d6136a7bbba85d631f88f06ba45af01dd1e0a6e` (`MD5: a8b064b3fcfde73025db404746a05a50`). Previous build kept in `out/target/product/benz/prev_v16d/`.
+- **`v16` (`932e269`, slot switching verified on hardware):** img `SHA256: aa7340844e7a452f36798d4494d0c36258a0e6855e078ea6d90f2962f51e39a3` (`MD5: bfae3e61da559743a83b145b33ab9919`); zip `SHA256: 9711d1ffef50e78fb31801147c360743ee7926378350e5f685295bed0fd7a601` (`MD5: 50712c90d543d4090241050bd30ad0a7`). Saved as `prev_v16d/`.
+- **`v15` (`5b34f9c`, OTG verified by one tester):** img `SHA256: e6d0eaa2bbd4eef4826b55c52a6f1e2565a1409ca4e4aeae7f225608b172caf4` (`MD5: aa99709c4c4270e7084b40d533b39c25`); zip `SHA256: 4ca44cdc561301888ed4245c471b981ade4ae183a8a1153b212a8b6151cbf491` (`MD5: dc40d3b11ace13e9021384ba92b1f12b`). Saved as `prev_v15/`.
+- All builds above: header v4, `kernel_size 0`, 100 MiB, `avbtool verify_image` passes, zip's `recovery.img` equals the `.img`. The ServerHive bot uploads `recovery.img.xz` (xz-compressed image) to Telegram after each build.
 - `OrangeFox-R12.0_1-Unofficial-benz.img` (`v14`, health HAL started for fastbootd, verified on hardware): `104,857,600` bytes (`SHA256: 8e724b9bc1bb2860a3168510ba7457fdc24916e6422ebf729c0eb4a15eb7b71b`, `MD5: 41c08d0c1e689a401b08c2e4bf2be6af`). `avbtool verify_image` passes.
 - `OrangeFox-R12.0_1-Unofficial-benz.zip` (`v14`): `83,385,562` bytes (`SHA256: 3879deb266b61a99dcfbff32c790212980d2a1063a55d4877f6ff6d6100d6f95`, `MD5: 10683680460f302ec36804f69c807f4d`). `v13` files kept in `out/target/product/benz/prev_v13/`.
 - `OrangeFox-R12.0_1-Unofficial-benz.img` (`v13`, `99.87.36` / `2099-12-31` build-time values, verified on hardware: /data decrypts): `104,857,600` bytes (`SHA256: 6c0e2fa7ca511b34ea49dafbbf4d1a4e1308b83c00e106bd1d7d1b882e992067`, `MD5: 3129a38883b1b05d9499783c47203c4f`). `avbtool verify_image` passes.
@@ -120,21 +132,26 @@ Use this document when resuming in a new chat or on a new build server.
 - Verified unpacked `v6` ramdisk (`header_version=4`, `kernel_size=0`, `ramdisk` `75,015,173` bytes LZ4 legacy, `os version: 99.87.36`, `os patch level: 2099-12`): `/vendor/etc/ueventd.rc` present, `/vendor/lib64/libGPreqcancel.so.1 -> libGPreqcancel.so`, `/system/lib64/libqti_keymint_shim.so` (`51,416` bytes, exports `KeymasterHalDevice::upgrade_key`, all 5 `DT_NEEDED` libs present), `init.recovery.qcom.rc` updated (`on fs` perms + `/mnt/vendor/persist` symlink + dual `LD_PRELOAD` + `vendor.qseecom-1-0` trigger removed), and `qseecomd-wrapper.sh` (`0755` with `0666` fallback).
 
 ## 5. Open / Unverified Items & Next Steps
-1. **Test new build on hardware:**
+1. **Test the OTG switch build (`6bce2738…`)**, then commit `otgswitch.sh` + the `init.recovery.qcom.rc` change (rule: commit only after a hardware test confirms):
    ```bash
    fastboot flash recovery_a OrangeFox-R12.0_1-Unofficial-benz.img
    fastboot flash recovery_b OrangeFox-R12.0_1-Unofficial-benz.img
-   fastboot reboot recovery
+   adb shell 'grep otgswitch /tmp/recovery.log; cat /sys/class/oplus_chg/wired/otg_switch'
    ```
-2. **Collect runtime logs if UI or `/data` decryption fails:**
+   Expect `enabled ...` and `1`; then unplug the PC and plug in a USB drive: it should appear as USB Storage.
+2. **MicroSD: PARKED (known issue).** The card works in Android, but in recovery the card-detect interrupt (`msmgpio 149 Edge 8804000.sdhci cd`) never fires, even when the tray is moved or the controller is kept awake (`power/control=on`), so no `mmcblk` appears. Checked and ruled out: `sdhci_msm` binds (`mmc1`, `Got CD GPIO`), live DT matches stock (cd-gpios = TLMM 149 active-high, vdd 2.96 V, vdd-io 1.8/2.96 V); none of the ~70 modules Android loads and recovery doesn't touches the SD slot; stock vendor init scripts don't touch it. Recovery boots with `oplus_ftm_mode=ftmrecovery`; SD supplies `pm7550_l13/l18/l23` are off with 0 users. No public crow/benz board DT source found; an XDA thread ("Unofficial Twrp doesn't detect SD card on OnePlus Nord ce 4") reports the same symptom with no fix. Diagnostic scripts in the build root: `sd_diag.sh`, `sd_cd_test.sh`, `sd_cd_test2.sh`, `sd_compare.sh`, `sd_gpio.sh` (not yet run), `otg_sd_diag.sh`.
+3. **Second tester (PENDING, paused):** USB drive and SD not detected, ADSP `offline` in their log, so probably not on `v15`+. Needs the v15 check (`grep -c firmware_mnt /init.recovery.qcom.rc`) on their phone.
+4. **Collect runtime logs if anything fails:**
    ```bash
    adb shell dmesg > dmesg.txt
    adb pull /tmp/recovery.log recovery.log
    adb logcat -b all -d > logcat_all.txt
    adb shell getprop > getprop.txt
-   adb shell dmsetup table > dmsetup.txt
    ```
-3. **Notes for follow-up debugging if needed:**
+5. **Small leftovers:** `bootable/recovery/etc/init.rc` still has a harmless `rmdir /sbin` warning (outside this repo). `hdrsync.sh` and the keymint shim are unused and can be removed later. `twrpRepacker.cpp` (upstream) leaves its slot override set if a ramdisk flash fails partway; rare, session-only.
+
+### Old retest notes (v6–v9, resolved by v12–v13; kept for reference)
+
    - **Common `bootable/recovery/etc/init.rc:43-44`:** Still contains `rmdir /sbin` + `symlink /system/bin /sbin` (untouched because it lives outside `device/oneplus/benz`). On Linux `rmdir /sbin` fails harmlessly with `ENOTEMPTY` when `/sbin` is populated, leaving `/sbin` intact, though patching `bootable/recovery/etc/init.rc` can remove the warning cleanly.
    - **`/data` decryption retest (`v9`/`v8`):** In `recovery.log` check the `I:hdrsync:` lines. On the first boot after flashing it should patch `recovery<slot>` and reboot. On the second boot it should say `already matches`, and logcat should show no `-62`. If `-62` remains after the match, run `adb shell 'setprop ofox.hdrsync.source boot; /system/bin/hdrsync.sh'` (props don't survive the reboot, so the script must run in the same session; it patches and reboots). If it still remains with either source, ABL also takes a patch level from elsewhere (e.g. the recovery AVB footer).
    - **`/data` decryption retest (`v7`):** In `logcat`, `keymint_begin_operation` should no longer return `-62` (no `upgrade_key` call at all). If it returns `-62` again, the TA still sees a newer version than the key (try `PLATFORM_VERSION := 16`, or a lower patch); if `begin` returns an invalid/rollback error, the values are lower than the key's (raise them). Confirm with `unpackbootimg` that the v7 header shows `os version: 17.0.0` and `os patch level: 2026-11`.
