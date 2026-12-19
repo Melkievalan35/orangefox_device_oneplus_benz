@@ -25,6 +25,7 @@ BOARD_QTI_DYNAMIC_PARTITIONS_PARTITION_LIST := system system_ext product vendor 
 BOARD_QTI_DYNAMIC_PARTITIONS_SIZE := 12075401216
 AB_OTA_UPDATER := true
 AB_OTA_PARTITIONS += boot dtbo init_boot odm product recovery system system_ext vbmeta vbmeta_system vendor vendor_dlkm
+TARGET_OTA_ASSERT_DEVICE := benz,CPH2613,CPH2613IN,OP5D3FL1
 
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
