@@ -35,7 +35,7 @@ OF_AB_DEVICE_WITH_RECOVERY_PARTITION := 1
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
 TARGET_USES_MKE2FS := true
-TW_LOAD_VENDOR_MODULES := "dwc3-msm.ko phy-msm-ssusb-qmp.ko phy-msm-m31-eusb2.ko phy-msm-snps-eusb2.ko repeater-i2c-eusb2.ko pmic_glink.ko ucsi_glink.ko qcom_glink.ko qcom_glink_smem.ko fsa4480-i2c.ko wcd_usbss_i2c.ko qcom-i2c-pmic.ko spi-msm-geni.ko i2c-msm-geni.ko synaptics_tcm2.ko oplus_bsp_tp_custom.ko oplus_bsp_tp_comon.ko oplus_bsp_tp_notify.ko oplus_bsp_tp_tcm_oncell.ko oplus_bsp_tp_tcm_S3910.ko oplus_bsp_tp_syna_comnon.ko oplus_bsp_tp_gt9966.ko oplus_bsp_tp_gt9916.ko oplus_bsp_tp_goodix_comnon.ko qcom-hv-haptics.ko swr_haptics_dlkm.ko haptic_feedback.ko haptic.ko goodix_ts.ko"
+TW_LOAD_VENDOR_MODULES := "adsp_loader_dlkm.ko dwc3-msm.ko phy-msm-ssusb-qmp.ko phy-msm-m31-eusb2.ko phy-msm-snps-eusb2.ko repeater-i2c-eusb2.ko pmic_glink.ko ucsi_glink.ko qcom_glink.ko qcom_glink_smem.ko fsa4480-i2c.ko wcd_usbss_i2c.ko qcom-i2c-pmic.ko spi-msm-geni.ko i2c-msm-geni.ko synaptics_tcm2.ko oplus_bsp_tp_custom.ko oplus_bsp_tp_comon.ko oplus_bsp_tp_notify.ko oplus_bsp_tp_tcm_oncell.ko oplus_bsp_tp_tcm_S3910.ko oplus_bsp_tp_syna_comnon.ko oplus_bsp_tp_gt9966.ko oplus_bsp_tp_gt9916.ko oplus_bsp_tp_goodix_comnon.ko qcom-hv-haptics.ko swr_haptics_dlkm.ko haptic_feedback.ko haptic.ko goodix_ts.ko"
 TW_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true
 
 BOARD_USES_METADATA_PARTITION := true
