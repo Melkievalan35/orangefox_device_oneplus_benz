@@ -35,4 +35,5 @@
 
 # Removable storage: same sysfs path as recovery.fstab (keeps the hotplug entry when twrp.flags overrides the device)
 /external_sd    vfat    /devices/platform/soc/8804000.sdhci/mmc_host*                       flags=fsflags=utf8;display="MicroSD";storage;wipeingui;removable
-/usb_otg        vfat    /devices/platform/soc/a600000.ssusb/a600000.dwc3/xhci-hcd.*         flags=fsflags=utf8;display="USB Storage";storage;wipeingui;removable
+# USB Storage: v15 entry (sdg1), verified working on hardware
+/usb_otg        vfat    /dev/block/sdg1                                 /dev/block/sdg      flags=fsflags=utf8;display="USB Storage";storage;wipeingui;removable
