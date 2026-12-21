@@ -2,6 +2,8 @@
 
 Use this document when resuming in a new chat or on a new build server.
 
+**Status (2026-12-21):** **V2 released** on GitHub on 2026-12-20. The release files are build `b6a82ede` (`ab877bc` content; see section 4). `README.md` added in `8ba0c73` (device info, status, install, OTG tips, build steps, bug-report checklist); the old `Readme` with the V1 notes was removed in `6a74065`. The build tree on the server was deleted after the release, so nothing under `out/` (including the `prev_*` backups named below) exists any more. To rebuild, see section 5, item 6.
+
 ## 1. Device & Build Target
 - **Device:** OnePlus Nord CE 4 (`benz` / `OP5D3FL1` / `CPH2613`, `prjname=23871`)
 - **SoC / Board Platform:** `crow` (Qualcomm GKI `5.15.180`, A/B + Virtual A/B dynamic partitions)
@@ -104,10 +106,12 @@ Use this document when resuming in a new chat or on a new build server.
 - **Removable storage (`v16`, USB part reverted in `4e1ca68`):** OrangeFox only hotplugs fstab entries whose device is a `/devices/...` sysfs path. MicroSD keeps `/devices/platform/soc/8804000.sdhci/mmc_host*` in `recovery.fstab` and `twrp.flags` (`/external_sd`, "MicroSD"; still not detected, parked). The USB hotplug path (`.../a600000.dwc3/xhci-hcd.*`) never mounted a drive, so `/usb_otg` is back to the v15 entry in `twrp.flags`: `/dev/block/sdg1`, fallback `/dev/block/sdg` (internal UFS takes `sda`-`sdf`). It mounts on demand (Mount screen, file manager, backup target), not on plug-in. FAT32, exFAT (`exfat-fuse`) and NTFS (`ntfs-3g`) are supported.
 - **USB OTG verified on hardware (`4e1ca68`, build `2fd998b2`):** a tester's drive mounted with `exfat-fuse ... /dev/block/sdg1 /usb_otg` and MTP exposed it as "USB-Storage". The Dec 19 hotplug build did not mount it.
 - **ADSP loader module (`ab877bc`, verified on hardware by a second tester, build `b6a82ede`):** the ADSP is started by writing `/sys/kernel/boot_adsp/boot`, which only exists once `adsp_loader_dlkm.ko` is loaded. Recovery loads the ROM's `vendor_boot` `modules.load.recovery`; stock OxygenOS 16's has `cdsp-loader` but not `adsp_loader`, so on those ROMs `boot_adsp` was missing, the ADSP stayed `offline` and OTG never reached host mode (firmware was mounted and complete). `adsp_loader_dlkm.ko` is now first in `TW_LOAD_VENDOR_MODULES` (deps resolved from `modules.dep`: `spf_core`, `gpr`, `q6_notifier`, `q6_pdr`, ...). ROMs that already load it just dedupe it.
-- **Oplus OTG switch: REVERTED (2026-12-20).** `otgswitch.sh` (writes `1` to `/sys/class/oplus_chg/wired/otg_switch` after the ADSP boots) was tested and broke other things, so it was removed and never committed. Files and build kept in `out/target/product/benz/prev_otgswitch/`. Don't retry it without finding out what it broke.
+- **Oplus OTG switch: REVERTED (2026-12-20).** `otgswitch.sh` (writes `1` to `/sys/class/oplus_chg/wired/otg_switch` after the ADSP boots) was tested and broke other things, so it was removed and never committed. Its files and build were deleted with the build tree after the V2 release. Don't retry it without finding out what it broke.
 
 ## 4. Verified Build Artifacts (newest first)
-- **Current build (`ab877bc` content, `ro.build.date=Sun Dec 20 10:04:09 UTC 2026`, OTG verified by the second tester):** img `SHA256: b6a82edecec1c699c2a3d12330717e666d2991c6ea8f63e670c05694692be661` (`MD5: a938e19720f9b6b6a8190a385e2c896c`); zip `SHA256: 891ee400bb84e3663c62fabf86954e38d5129b9f177d7572c45182f8f47f1d8d` (`MD5: ee023b7770e4d15bb13bf7f8acdc7518`). This is the release build.
+The `out/target/product/benz/prev_*` folders named below were deleted with the build tree on 2026-12-20; only the hashes remain. The V2 files are attached to the GitHub release.
+
+- **V2 release build (`ab877bc` content, `ro.build.date=Sun Dec 20 10:04:09 UTC 2026`, OTG verified by the second tester):** img `SHA256: b6a82edecec1c699c2a3d12330717e666d2991c6ea8f63e670c05694692be661` (`MD5: a938e19720f9b6b6a8190a385e2c896c`); zip `SHA256: 891ee400bb84e3663c62fabf86954e38d5129b9f177d7572c45182f8f47f1d8d` (`MD5: ee023b7770e4d15bb13bf7f8acdc7518`). This is the release build.
 - **`4e1ca68` build (2026-12-20 08:32 UTC, USB OTG verified by the first tester, superseded):** img `SHA256: 2fd998b25e1d3b1ed6da97263953e2183cfc5ff8255436c2bd8a8c888e0b5bc9` (`MD5: f442004eac0bc0ae8350c4f296e7d1b7`); zip `SHA256: a00a9c61de11a8be5a234f9759284bf0df4b7c3e3aaf52c6960abad2ef47f6c7` (`MD5: 15e2377605cf71861e4764708897b26d`).
 - **`v16` rebuilt from `bbc2702` (2026-12-20, hotplug USB, superseded):** img `SHA256: 33a22cdc5b05413df55322dfc94844d2a693fe251a6d23b42a346762d8375a65`; zip `SHA256: e8d2ea583f35b172f0b68ccdeaf89bc1accdc5f0dc8e0b7308c19a1ca642019f`.
 - **`v16` (`932e269`, verified on hardware: slot switching, ROM flash + slot switch, Init Boot flash, device names):** img `SHA256: aa7340844e7a452f36798d4494d0c36258a0e6855e078ea6d90f2962f51e39a3` (`MD5: bfae3e61da559743a83b145b33ab9919`); zip `SHA256: 9711d1ffef50e78fb31801147c360743ee7926378350e5f685295bed0fd7a601` (`MD5: 50712c90d543d4090241050bd30ad0a7`). Saved as `prev_v16d/`.
@@ -147,6 +151,11 @@ Use this document when resuming in a new chat or on a new build server.
    adb shell getprop > getprop.txt
    ```
 5. **Small leftovers:** `bootable/recovery/etc/init.rc` still has a harmless `rmdir /sbin` warning (outside this repo). `hdrsync.sh` and the keymint shim are unused and can be removed later. `twrpRepacker.cpp` (upstream) leaves its slot override set if a ramdisk flash fails partway; rare, session-only.
+6. **Rebuilding from scratch (build tree deleted 2026-12-20):**
+   - Sync the OrangeFox `fox_16.0` source; `fox_16.0_manifest.xml` in this repo pins the exact revisions used for V2.
+   - Clone this repo to `device/oneplus/benz` (branch `ofox-16.0-benz-r12-v6`). `vendorsetup.sh` re-applies `patches/` (per-user `/tmp/fox-<uid>` in `build/make` and `vendor/recovery`) on `source build/envsetup.sh`.
+   - The old ServerHive tree also had an untracked `build/soong` change pointing ninja at `/opt/ninja` (marked "SRA custom"). It is server setup, not part of this repo; if a fresh build on that server fails at ninja, ask the server admin or re-add it.
+   - Build with `source build/envsetup.sh && lunch twrp_benz bp2a eng && mka recoveryimage`, then check the result as in section 4 (`avbtool verify_image`, zip image equals `.img`). Don't modify `recovery.img.xz` after a build: the upload bot sends it as soon as the build ends.
 
 ### Old retest notes (v6–v9, resolved by v12–v13; kept for reference)
 
